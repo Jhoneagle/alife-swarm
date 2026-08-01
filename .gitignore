@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environment
+.venv/
+
+# Per-run logs: seed, config snapshot, metric traces (reconstructable, not source)
+runs/
+
+# Custom
+*.log
+.tmp/
+
+# Profiling output (cProfile / snakeviz)
+*.prof
+
+# Coverage / type / lint caches
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Editor / OS cruft
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
