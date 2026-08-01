@@ -3,7 +3,7 @@
 Emergence is sensitive to the weights and radii, so make every tunable a flag
 rather than a magic number the user has to edit in source.
 """
-from core.config import BoidsConfig
+from core.config import BoidsConfig, VehicleConfig
 
 
 def add_boids_args(parser):
@@ -35,4 +35,36 @@ def config_from_args(args):
         weight_separation=args.weight_separation,
         weight_alignment=args.weight_alignment,
         weight_cohesion=args.weight_cohesion,
+    )
+
+
+def add_vehicle_args(parser):
+    d = VehicleConfig()
+    parser.add_argument("--seed", type=int, default=d.seed)
+    parser.add_argument("--n-obstacles", type=int, default=d.n_obstacles)
+    parser.add_argument("--width", type=float, default=d.width)
+    parser.add_argument("--height", type=float, default=d.height)
+    parser.add_argument("--cruise-speed", type=float, default=d.cruise_speed)
+    parser.add_argument("--light-x", type=float, default=d.light_x)
+    parser.add_argument("--light-y", type=float, default=d.light_y)
+    # Layer toggles drive the ablation: drop a competence and watch what breaks.
+    parser.add_argument("--no-avoid", dest="enable_avoid", action="store_false")
+    parser.add_argument("--no-seek", dest="enable_seek", action="store_false")
+    parser.add_argument("--no-wander", dest="enable_wander", action="store_false")
+    parser.set_defaults(enable_avoid=True, enable_seek=True, enable_wander=True)
+    return parser
+
+
+def vehicle_config_from_args(args):
+    return VehicleConfig(
+        seed=args.seed,
+        n_obstacles=args.n_obstacles,
+        width=args.width,
+        height=args.height,
+        cruise_speed=args.cruise_speed,
+        light_x=args.light_x,
+        light_y=args.light_y,
+        enable_avoid=args.enable_avoid,
+        enable_seek=args.enable_seek,
+        enable_wander=args.enable_wander,
     )

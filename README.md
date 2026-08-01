@@ -4,7 +4,7 @@ Bottom-up AI in simulation — intelligence and collective behavior that *emerge
 from local rules, built up over a series of milestones (M0 Boids → M1
 subsumption → M2 Lenia → M3 neuroevolution → M4 swarm/stigmergy).
 
-**Status:** M0 — Boids flocking (runnable).
+**Status:** M0 Boids flocking + M1 subsumption vehicle (both runnable).
 
 ## Setup
 ```
@@ -43,21 +43,49 @@ Runs the sim with no window (via the SDL dummy driver) and writes:
 
 `runs/` is git-ignored (regenerable); the `media/` artifacts are committed.
 
+## Run the M1 demo (interactive)
+```
+python demos/vehicle_demo.py --seed 1
+```
+One reactive vehicle seeks a light source and dodges obstacles with **no planner
+and no world model** — competence falls out of three layered reflexes
+(Brooks subsumption). The vehicle is tinted by the layer currently in control:
+red = *avoid* (survival, top priority), green = *seek-light* (goal),
+blue = *wander* (default). Drop a layer to see what it was doing:
+```
+python demos/vehicle_demo.py --no-avoid    # seeks the light, but drives through obstacles
+python demos/vehicle_demo.py --no-seek     # never finds the light, just wanders
+```
+
+## Export the M1 deliverables (headless)
+```
+python demos/vehicle_headless.py --seed 1 --steps 700
+python demos/vehicle_headless.py --seed 1 --ablation
+```
+The first writes `media/vehicle_seed<seed>.gif`, a light-seeking progress plot
+(`media/vehicle_light_seed<seed>.png`), and a `runs/<timestamp>/` snapshot with
+per-step light / distance / collisions. `--ablation` stitches three labeled
+phases into one gif (wander only → seek only → full stack) so each layer's
+contribution is visible in a single clip.
+
 ## Test
 ```
 pytest -q
 ```
-Covers vector helpers, the spatial grid, simulation invariants (speed capped,
-agents stay in bounds, same seed → identical run), and emergence sanity (zero
-weights freeze the order parameter; strong alignment raises it).
+Covers vector helpers, the spatial grid, ray-cast geometry, simulation
+invariants (speed capped, agents stay in bounds, same seed → identical run),
+M0 emergence sanity (zero weights freeze the order parameter; strong alignment
+raises it), and M1 behavior (seek makes progress toward the light; the avoid
+layer reduces collisions).
 
 ## Layout
 ```
-src/core/        sim loop, config, vector helpers, spatial grid, run logging
-src/render/      pygame view + offscreen renderer (kept separate from the sim)
+src/core/        sim loop, config, vector + geometry helpers, spatial grid,
+                 light field, run logging
+src/render/      pygame views + offscreen renderers (kept separate from the sim)
 src/metrics/     order parameters
-src/agents/      (M1+) subsumption / evolved controllers
-demos/           one runnable script per milestone (+ a headless exporter)
+src/agents/      subsumption vehicle (M1), evolved controllers (M3+)
+demos/           one runnable script per milestone (+ headless exporters)
 tests/           invariant + helper tests
 media/           exported gifs / plots
 runs/            per-run config + metric traces (git-ignored)
@@ -81,8 +109,28 @@ single dense blob whose alignment reads high but whose motion is dead. The
 compelling, restless flock lives in a narrow band where separation and cohesion
 are near balance — emergence is a tuning, not a switch.
 
-## What's next (M0 stretch, then M1)
+## Learning log — M1
+
+*What emerged.* Goal-directed navigation with no plan: the vehicle climbs from
+light ≈ 0.14 to ≈ 1.0 by ~step 320 while threading an obstacle field, purely
+from three reflexes arbitrated by priority. Nothing in the agent represents the
+world — it only reacts to what its sensors read *now*.
+
+*Which parameter mattered most.* The `avoid_threshold` / `avoid_release`
+hysteresis band. A single threshold makes the avoid layer chatter on an
+obstacle's edge — it fires, clears by a hair, releases, re-enters — and the
+vehicle jitters in place. Committing to the avoid maneuver until there is real
+clearance (release > threshold) is what turns twitching into smooth detours.
+
+*One surprise.* The ablation makes the layering undeniable. Seek-only reaches
+the light just fine — and racks up ~60 collisions plowing straight through
+obstacles. Add the avoid layer on top and collisions drop to zero with the light
+still reached. The "intelligence" isn't in any one layer; it's in the fixed
+priority that lets survival quietly override the goal.
+
+## What's next (stretches, then M2)
 - Wire `core.spatial_grid.SpatialGrid` into `BoidsSimulation.step` to scale past
   ~1000 agents (all-pairs is O(N^2)).
-- Add sliders for live parameter tuning.
-- Then M1: a Braitenberg / subsumption vehicle.
+- M1 stretch: a "return home when energy low" layer → a tiny metabolism (the
+  fitness substrate for M3).
+- Then M2: continuous cellular automata (Lenia).
