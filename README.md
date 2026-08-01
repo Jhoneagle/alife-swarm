@@ -4,7 +4,7 @@ Bottom-up AI in simulation — intelligence and collective behavior that *emerge
 from local rules, built up over a series of milestones (M0 Boids → M1
 subsumption → M2 Lenia → M3 neuroevolution → M4 swarm/stigmergy).
 
-**Status:** M0 Boids flocking + M1 subsumption vehicle (both runnable).
+**Status:** M0 Boids flocking + M1 subsumption vehicle + M2 Lenia CA (all runnable).
 
 ## Setup
 ```
@@ -68,6 +68,31 @@ per-step light / distance / collisions. `--ablation` stitches three labeled
 phases into one gif (wander only → seek only → full stack) so each layer's
 contribution is visible in a single clip.
 
+## Run the M2 demo (interactive)
+```
+python demos/lenia_demo.py --seed 1
+```
+Lenia is Conway's Life generalized to continuous state, space, and time: a
+real-valued grid updated by `A ← clip(A + dt·G(K*A), 0, 1)`, where `K*` is a
+ring-kernel convolution on a torus and `G` is a smooth growth function. A random
+soup self-organizes into a lattice of ring-shaped structures. The growth window
+is the life/death knob:
+```
+python demos/lenia_demo.py --growth-sigma 0.012    # too narrow -> the field dies
+python demos/lenia_demo.py --growth-sigma 0.028    # alive (default)
+```
+The convolution is the hot path: because the world is a torus, `K*A` is a
+*circular* convolution, so we precompute the kernel's FFT once (`numpy.fft`) and
+reuse it every step — no scipy needed.
+
+## Export the M2 deliverables (headless)
+```
+python demos/lenia_headless.py --seed 1 --steps 400
+```
+Writes `media/lenia_seed<seed>.gif`, a mass-over-time plot
+(`media/lenia_mass_seed<seed>.png`, mass = Σ cells is the order parameter), and
+a `runs/<timestamp>/` snapshot.
+
 ## Test
 ```
 pytest -q
@@ -75,15 +100,17 @@ pytest -q
 Covers vector helpers, the spatial grid, ray-cast geometry, simulation
 invariants (speed capped, agents stay in bounds, same seed → identical run),
 M0 emergence sanity (zero weights freeze the order parameter; strong alignment
-raises it), and M1 behavior (seek makes progress toward the light; the avoid
-layer reduces collisions).
+raises it), M1 behavior (seek makes progress toward the light; the avoid layer
+reduces collisions), and M2 Lenia (kernel normalized, state stays clipped,
+alive params stay bounded and non-zero, narrow growth dies).
 
 ## Layout
 ```
 src/core/        sim loop, config, vector + geometry helpers, spatial grid,
                  light field, run logging
+src/ca/          Lenia continuous cellular automaton (M2)
 src/render/      pygame views + offscreen renderers (kept separate from the sim)
-src/metrics/     order parameters
+src/metrics/     order parameters (flock alignment, field mass)
 src/agents/      subsumption vehicle (M1), evolved controllers (M3+)
 demos/           one runnable script per milestone (+ headless exporters)
 tests/           invariant + helper tests
@@ -128,9 +155,36 @@ obstacles. Add the avoid layer on top and collisions drop to zero with the light
 still reached. The "intelligence" isn't in any one layer; it's in the fixed
 priority that lets survival quietly override the goal.
 
-## What's next (stretches, then M2)
+## Learning log — M2
+
+*What emerged.* From a random soup, one local convolution rule self-organizes a
+whole lattice of ring-shaped cell-like structures — order with no seed pattern
+and no design. Total mass climbs from a few hundred to a bounded plateau
+(≈ 3400 cells on a 128² grid) and holds: the field is neither dead nor
+saturated.
+
+*Which parameter mattered most.* The growth window `growth_sigma`, together with
+the initial density. It is a knife-edge between three regimes: too narrow a
+window (σ ≲ 0.017), or a soup whose mean sits far from `growth_mu`, and every
+cell's growth goes negative and the field dies to zero; a mid window
+(σ ≈ 0.024–0.030) gives the stable self-organized lattice; a wide window
+(σ ≈ 0.06) packs the grid with smaller, busier rings whose mass never fully
+settles. Most of the parameter space is dead — the "start from a known point and
+perturb" advice is not optional.
+
+*One surprise.* The naive default kills it. A uniform soup at density 1.0 has a
+local mean near 0.5, but growth peaks at μ = 0.15 — so the very first step drives
+every cell's growth strongly negative and the whole field collapses in a few
+dozen steps. Life needed the *initial density* dropped to ~0.5 so the soup's
+local averages land inside the narrow growth window. The lesson is pure Lenia:
+the rule and the initial condition have to be tuned together, not separately.
+
+## What's next (stretches, then M3)
 - Wire `core.spatial_grid.SpatialGrid` into `BoidsSimulation.step` to scale past
   ~1000 agents (all-pairs is O(N^2)).
 - M1 stretch: a "return home when energy low" layer → a tiny metabolism (the
   fitness substrate for M3).
-- Then M2: continuous cellular automata (Lenia).
+- M2 stretch: a hand-designed orbium seed (a *moving* glider), and an
+  auto-explorer that mutates parameters and keeps runs whose mass stays bounded
+  and non-constant — a literal search for life.
+- Then M3: neuroevolution (NEAT) — evolved controllers.

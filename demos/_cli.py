@@ -3,7 +3,7 @@
 Emergence is sensitive to the weights and radii, so make every tunable a flag
 rather than a magic number the user has to edit in source.
 """
-from core.config import BoidsConfig, VehicleConfig
+from core.config import BoidsConfig, LeniaConfig, VehicleConfig
 
 
 def add_boids_args(parser):
@@ -67,4 +67,33 @@ def vehicle_config_from_args(args):
         enable_avoid=args.enable_avoid,
         enable_seek=args.enable_seek,
         enable_wander=args.enable_wander,
+    )
+
+
+def add_lenia_args(parser):
+    d = LeniaConfig()
+    parser.add_argument("--size", type=int, default=d.height, help="grid is size x size")
+    parser.add_argument("--seed", type=int, default=d.seed)
+    parser.add_argument("--kernel-radius", type=int, default=d.kernel_radius)
+    parser.add_argument("--growth-mu", type=float, default=d.growth_mu)
+    parser.add_argument("--growth-sigma", type=float, default=d.growth_sigma)
+    parser.add_argument("--dt", type=float, default=d.dt)
+    parser.add_argument("--init", choices=["random", "gaussian"], default=d.init)
+    parser.add_argument("--init-patch", type=float, default=d.init_patch)
+    parser.add_argument("--init-density", type=float, default=d.init_density)
+    return parser
+
+
+def lenia_config_from_args(args):
+    return LeniaConfig(
+        height=args.size,
+        width=args.size,
+        seed=args.seed,
+        kernel_radius=args.kernel_radius,
+        growth_mu=args.growth_mu,
+        growth_sigma=args.growth_sigma,
+        dt=args.dt,
+        init=args.init,
+        init_patch=args.init_patch,
+        init_density=args.init_density,
     )

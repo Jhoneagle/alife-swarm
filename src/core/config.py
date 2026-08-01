@@ -67,3 +67,23 @@ class VehicleConfig:
     enable_avoid: bool = True
     enable_seek: bool = True
     enable_wander: bool = True
+
+
+@dataclass
+class LeniaConfig:
+    """M2 continuous cellular automaton (Lenia).
+
+    A ← clip(A + dt · G(K * A), 0, 1), on a torus. Emergence is razor-sensitive
+    to growth_mu / growth_sigma / kernel_radius — most of this space is dead, so
+    defaults sit on a known-alive point and the demo perturbs from there.
+    """
+    height: int = 128
+    width: int = 128
+    kernel_radius: int = 13
+    growth_mu: float = 0.15
+    growth_sigma: float = 0.028  # known-alive: soup self-organizes into a ring lattice
+    dt: float = 0.1
+    seed: int = 0
+    init: str = "random"        # "random" soup | "gaussian" single bump
+    init_patch: float = 0.30    # random soup fills this fraction of the grid
+    init_density: float = 0.5   # scale on the random cell values

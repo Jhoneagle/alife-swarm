@@ -6,6 +6,6 @@ pytest>=8.0
 
 # --- optional, per-milestone (all verified on Windows 11 / CPython 3.13) ---
 # imageio-ffmpeg>=0.5   # mp4 export (gif works without it); bundles an ffmpeg binary
-# scipy>=1.13           # M2 Lenia: fftconvolve for the kernel step
+# scipy>=1.13           # optional: alt kernel convolution (M2 Lenia uses numpy.fft — no scipy needed)
 # neat-python>=0.92     # M3 neuroevolution
 # numba>=0.61           # optional JIT — uncomment only when profiling says a hot loop needs it (numba 0.61+ supports 3.13)
