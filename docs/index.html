@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALife / Swarm — bottom-up AI in simulation</title>
+<style>
+  :root { --bg:#0c0c10; --panel:#15151c; --ink:#e7e9ef; --dim:#9aa0ae; --line:#262633; --accent:#8ad39e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:16px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+  header, main, footer { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 56px; padding-bottom: 8px; }
+  h1 { font-size: 2.2rem; margin: 0 0 6px; letter-spacing: -0.5px; }
+  .lede { color: var(--dim); font-size: 1.1rem; max-width: 70ch; }
+  .lede em { color: var(--ink); font-style: normal; }
+  .tag { display:inline-block; margin:14px 8px 0 0; padding:4px 10px; border:1px solid var(--line);
+         border-radius:999px; color:var(--dim); font-size:.85rem; }
+  section.milestone { border-top:1px solid var(--line); padding:34px 0; }
+  h2 { font-size:1.4rem; margin:0 0 4px; }
+  h2 span { color: var(--accent); font-variant-numeric: tabular-nums; }
+  .caption { color:var(--dim); max-width:78ch; margin:6px 0 18px; }
+  .media { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+  figure { margin:0; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  figure img { display:block; width:100%; height:auto; background:#000; }
+  figcaption { padding:8px 12px; color:var(--dim); font-size:.85rem; }
+  footer { border-top:1px solid var(--line); padding:34px 20px 70px; color:var(--dim); }
+  code { background:var(--panel); border:1px solid var(--line); border-radius:5px; padding:1px 6px; color:var(--ink); }
+  pre { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow:auto; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>ALife / Swarm</h1>
+  <p class="lede">Bottom-up AI in simulation — intelligence and collective behaviour that
+    <em>emerges from local rules</em>, never designed top-down. Seven milestones,
+    each hand-rolled in NumPy, each measured by an order parameter rather than eyeballed.</p>
+  <div>
+    <span class="tag">emergence</span>
+    <span class="tag">reactive control</span>
+    <span class="tag">self-organization</span>
+    <span class="tag">neuroevolution</span>
+    <span class="tag">stigmergy</span>
+    <span class="tag">quality-diversity</span>
+    <span class="tag">evolved morphology</span>
+  </div>
+</header>
+
+<main>
+  <section class="milestone">
+    <h2><span>M0</span> &nbsp;Boids flocking</h2>
+    <p class="caption">N agents, three local rules (separation / alignment / cohesion). From random
+      headings a coherent flock self-organizes; the alignment order parameter climbs to ≈ 0.95 and
+      holds — no agent ever sees the whole flock.</p>
+    <div class="media">
+      <figure><img src="../media/boids_seed1.gif" alt="Boids flock emerging"><figcaption>the flock emerging</figcaption></figure>
+      <figure><img src="../media/alignment_seed1.png" alt="Alignment order over time"><figcaption>alignment order parameter over time</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="milestone">
+    <h2><span>M1</span> &nbsp;Subsumption vehicle</h2>
+    <p class="caption">One reactive agent seeks light and dodges obstacles with no planner and no world
+      model — competence falls out of three layered reflexes arbitrated by fixed priority. The ablation
+      shows survival quietly overriding the goal.</p>
+    <div class="media">
+      <figure><img src="../media/vehicle_seed1.gif" alt="Vehicle navigating"><figcaption>light-seeking with obstacle avoidance</figcaption></figure>
+      <figure><img src="../media/vehicle_ablation_seed1.gif" alt="Layer ablation"><figcaption>ablation: wander → seek → full stack</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="milestone">
+    <h2><span>M2</span> &nbsp;Lenia continuous CA</h2>
+    <p class="caption">Conway's Life generalized to continuous state, space and time. One convolution rule
+      turns a random soup into a lattice of ring-shaped structures; total mass climbs to a bounded plateau —
+      neither dead nor saturated.</p>
+    <div class="media">
+      <figure><img src="../media/lenia_seed1.gif" alt="Lenia self-organizing"><figcaption>a soup self-organizes into a ring lattice</figcaption></figure>
+      <figure><img src="../media/lenia_mass_seed1.png" alt="Mass over time"><figcaption>field mass (order parameter) over time</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="milestone">
+    <h2><span>M3</span> &nbsp;NEAT-evolved foraging</h2>
+    <p class="caption">Hand-rolled NeuroEvolution of Augmenting Topologies: genomes start as a bare
+      sensor→motor layer and complexify, so the wiring <em>and</em> the weights evolve. Fitness is pellets
+      eaten — navigation is discovered, never hand-coded.</p>
+    <div class="media">
+      <figure><img src="../media/forage_seed0.gif" alt="Evolved forager"><figcaption>the evolved champion foraging</figcaption></figure>
+      <figure><img src="../media/forage_network_seed0.png" alt="Evolved network topology"><figcaption>the champion's evolved network</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="milestone">
+    <h2><span>M4</span> &nbsp;Stigmergic swarm</h2>
+    <p class="caption">Many ants, no leader and no map, coordinating only through a shared pheromone field.
+      A reinforcing trail self-organizes between nest and food and the colony delivers ≈ 3× a random-search
+      control once the trail connects.</p>
+    <div class="media">
+      <figure><img src="../media/swarm_seed1.gif" alt="Ant pheromone trail"><figcaption>the trail self-organising nest ↔ food</figcaption></figure>
+      <figure><img src="../media/swarm_delivered_seed1.png" alt="Food delivered over time"><figcaption>delivered food: stigmergy vs random search</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="milestone">
+    <h2><span>M5</span> &nbsp;MAP-Elites quality-diversity</h2>
+    <p class="caption">Illuminate the <em>behaviour space</em> of foraging controllers instead of chasing one
+      champion: keep the best genome of every movement style. MAP-Elites fills ≈ 72% of the space while an
+      objective-only baseline collapses to under 1% — at the same peak fitness.</p>
+    <div class="media">
+      <figure><img src="../media/qd_archive_seed0.png" alt="Illuminated MAP-Elites archive"><figcaption>the illuminated archive: best forager per behaviour</figcaption></figure>
+      <figure><img src="../media/qd_compare_seed0.png" alt="Coverage vs objective search"><figcaption>diversity: QD illuminates, objective collapses</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="milestone">
+    <h2><span>M6</span> &nbsp;Evolved morphology</h2>
+    <p class="caption">A GA co-evolves a creature's body (mass-spring skeleton) and its brain (per-muscle
+      oscillators) together, selecting only for distance. The body does part of the control — and ground
+      friction is provably the one thing that turns oscillation into gait.</p>
+    <div class="media">
+      <figure><img src="../media/creature_seed0.gif" alt="Evolved creature locomoting"><figcaption>the champion creature locomoting</figcaption></figure>
+      <figure><img src="../media/creature_gallery_seed0.png" alt="Evolved body plans"><figcaption>distinct evolved body plans, settled on the ground</figcaption></figure>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p><strong>Run it yourself.</strong> Every milestone has an interactive demo and a headless exporter —
+    see the <a href="https://github.com/">repository README</a>. Quickest taste:</p>
+  <pre>pip install -r requirements.txt
+python demos/boids_demo.py --n 300 --seed 1</pre>
+  <p><strong>Interactive in the browser.</strong> The Boids demo is packaged for the web with
+    <a href="https://pypi.org/project/pygbag/">pygbag</a> (pygame → WebAssembly):</p>
+  <pre>pip install pygbag
+pygbag web/main.py        # then open the printed localhost URL</pre>
+  <p>Bottom-up AI: no gradient descent, no labelled data — just local rules, a seed, and an order parameter.</p>
+</footer>
+</body>
+</html>

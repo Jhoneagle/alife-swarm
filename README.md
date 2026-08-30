@@ -5,8 +5,33 @@ from local rules, built up over a series of milestones (M0 Boids → M1
 subsumption → M2 Lenia → M3 neuroevolution → M4 swarm/stigmergy).
 
 **Status:** M0 Boids → M1 subsumption → M2 Lenia → M3 NEAT foraging → M4
-stigmergic swarm → M5 MAP-Elites quality-diversity → M6 evolved morphology — all
-runnable.
+stigmergic swarm → M5 MAP-Elites quality-diversity → M6 evolved morphology → M7
+web export — all seven milestones runnable.
+
+## Gallery
+
+A visual tour of every milestone — or open the standalone
+[**project page**](docs/index.html), or play the
+[**in-browser Boids**](#interactive--web-export-m7) below.
+
+<table>
+<tr>
+<td align="center"><b>M0</b> Boids flocking<br><img src="media/boids_seed1.gif" width="360"></td>
+<td align="center"><b>M1</b> Subsumption vehicle<br><img src="media/vehicle_seed1.gif" width="360"></td>
+</tr>
+<tr>
+<td align="center"><b>M2</b> Lenia continuous CA<br><img src="media/lenia_seed1.gif" width="360"></td>
+<td align="center"><b>M3</b> NEAT-evolved foraging<br><img src="media/forage_seed0.gif" width="360"></td>
+</tr>
+<tr>
+<td align="center"><b>M4</b> Stigmergic swarm<br><img src="media/swarm_seed1.gif" width="360"></td>
+<td align="center"><b>M6</b> Evolved creature<br><img src="media/creature_seed0.gif" width="360"></td>
+</tr>
+<tr>
+<td align="center"><b>M5</b> MAP-Elites archive<br><img src="media/qd_archive_seed0.png" width="360"></td>
+<td align="center">every clip + plot on the<br><a href="docs/index.html">project page →</a></td>
+</tr>
+</table>
 
 ## Setup
 ```
@@ -214,6 +239,28 @@ The order parameter is distance locomoted. The physics is hand-rolled mass-sprin
 (no engine): muscles drive spring rest-lengths with a sine wave, and ground
 friction is what turns that oscillation into forward motion.
 
+## Interactive / web export (M7)
+
+The whole point of these sims is that they're worth *showing*, so the deliverables
+are packaged two ways.
+
+**A shareable project page** — [`docs/index.html`](docs/index.html) is a single
+self-contained page (no CDN, no build) embedding every milestone's clip and plot
+with its "what emerged" caption. Open it locally, or serve it with GitHub Pages
+from the repo root and the `../media/` links resolve.
+
+**A live in-browser demo** — the Boids demo is packaged for the web with
+[pygbag](https://pypi.org/project/pygbag/) (pygame → WebAssembly). It runs the
+same three local rules, with the rule weights on the keyboard so you can flip
+emergence on and off in the browser (set alignment to 0 and watch the flock
+dissolve):
+```
+pip install pygbag
+pygbag web/main.py        # opens a localhost URL; also writes web/build/web/ to host
+```
+`web/main.py` is a self-contained async mirror of the desktop Boids (pygame +
+numpy only), so the WASM bundle has no dependency on the `src/` layout.
+
 ## Test
 ```
 pytest -q
@@ -237,7 +284,9 @@ illuminates far more of the behaviour space than objective-only search on the sa
 budget), and M6 morphology (random bodies are connected and actuated, mutation
 preserves those invariants, the physics stays finite and above ground, evolution
 improves distance and is deterministic per seed, and with friction switched off
-locomotion is provably impossible).
+locomotion is provably impossible), and M7 web export (the project page has no
+broken media links, and the standalone web Boids flocks and its alignment toggle
+works).
 
 ## Layout
 ```
@@ -253,6 +302,8 @@ src/metrics/     order parameters (flock alignment, field mass)
 src/agents/      subsumption vehicle (M1), forage task for evolved controllers (M3)
 demos/           one runnable script per milestone (+ headless exporters)
 tests/           invariant + helper tests
+web/             pygbag-ready interactive Boids — pygame → WebAssembly (M7)
+docs/            standalone project-page gallery, index.html (M7)
 media/           exported gifs / plots
 runs/            per-run config + metric traces (git-ignored)
 ```
@@ -418,7 +469,26 @@ hold; to get Karl-Sims-style many-limbed creatures you have to select for
 something beyond raw distance (or charge a cost for simplicity). Morphological
 computation cuts both ways: if the body can do the work, a very simple body will.
 
-## What's next (stretches, then M7)
+## Learning log — M7
+
+*What emerged.* Reach, not a new behaviour. The six sims were already research
+artifacts; M7 turns them into things someone can *see* without a Python
+environment — a single self-contained `docs/index.html` gallery, and the Boids
+demo compiled to WebAssembly so it runs live in a browser tab.
+
+*Which parameter mattered most.* The async yield. pygbag can't just run a
+`while True` render loop — the browser's own event loop has to breathe, so the
+frame loop must be `async` and `await asyncio.sleep(0)` once per frame. That one
+line is the whole difference between a page that renders and a tab that hangs; the
+rest of the sim is unchanged.
+
+*One surprise.* The headless-first discipline from M0 paid off one last time. The
+sim was already decoupled from rendering and free of blocking I/O, so the port was
+almost entirely additive — a self-contained async entry point, no rewrite. The
+architecture decision made for *evolution speed* (run `sim.step()` with no window)
+turned out to be exactly what a browser needs too.
+
+## What's next (the roadmap is done — these are open threads)
 - Wire `core.spatial_grid.SpatialGrid` into `BoidsSimulation.step` to scale past
   ~1000 agents (all-pairs is O(N^2)).
 - M1 stretch: a "return home when energy low" layer → a tiny metabolism.
@@ -438,5 +508,6 @@ computation cuts both ways: if the body can do the work, a very simple body will
   nodes) to pressure richer body plans; give muscles a closed-loop controller
   (sense ground contact / body angle) instead of open-loop oscillators; run
   MAP-Elites over morphology (illuminate body-shape space).
-- Then M7 (extended roadmap): interactive / shareable web export — the best demos
-  as mp4/gif galleries or an in-browser build (pygbag) with live sliders.
+- M7 stretches: package M2 Lenia and M4 swarm for the web too (not just Boids);
+  host the pygbag build on GitHub Pages; add real HTML sliders over the WASM
+  canvas; mp4 gallery via the `imageio-ffmpeg` extra.
