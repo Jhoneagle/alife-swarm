@@ -5,6 +5,7 @@ rather than a magic number the user has to edit in source.
 """
 from core.config import (
     BoidsConfig,
+    CreatureConfig,
     ForageConfig,
     LeniaConfig,
     NeatConfig,
@@ -114,6 +115,29 @@ def neat_config_from_args(args):
         generations=args.generations,
         eval_seeds=args.eval_seeds,
         compat_threshold=args.compat_threshold,
+    )
+
+
+def add_creature_args(parser):
+    """M6: evolve creature morphology + controller. One --seed drives the whole run."""
+    d = CreatureConfig()
+    parser.add_argument("--seed", type=int, default=d.seed)
+    parser.add_argument("--pop-size", type=int, default=d.pop_size)
+    parser.add_argument("--generations", type=int, default=d.generations)
+    parser.add_argument("--episode-steps", type=int, default=d.episode_steps)
+    parser.add_argument("--friction", type=float, default=d.friction)
+    parser.add_argument("--gravity", type=float, default=d.gravity)
+    return parser
+
+
+def creature_config_from_args(args):
+    return CreatureConfig(
+        seed=args.seed,
+        pop_size=args.pop_size,
+        generations=args.generations,
+        episode_steps=args.episode_steps,
+        friction=args.friction,
+        gravity=args.gravity,
     )
 
 

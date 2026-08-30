@@ -5,7 +5,8 @@ from local rules, built up over a series of milestones (M0 Boids → M1
 subsumption → M2 Lenia → M3 neuroevolution → M4 swarm/stigmergy).
 
 **Status:** M0 Boids → M1 subsumption → M2 Lenia → M3 NEAT foraging → M4
-stigmergic swarm → M5 MAP-Elites quality-diversity — all runnable.
+stigmergic swarm → M5 MAP-Elites quality-diversity → M6 evolved morphology — all
+runnable.
 
 ## Setup
 ```
@@ -184,6 +185,35 @@ Same peak fitness for the same budget, but MAP-Elites keeps the best solution of
 *every* behaviour while objective search collapses onto one — the coverage gap is
 the whole point.
 
+## Run the M6 demo (interactive)
+```
+python demos/creature_demo.py
+```
+Watch an **evolved creature** locomote — a body of point masses and springs whose
+*shape* and whose *muscles* were both discovered by evolution, selected only for
+distance travelled. Nothing about the gait is hand-coded: orange springs are
+muscles, grey ones struts, and the camera follows the creature as the ground ticks
+scroll past. Loads `media/creature_champion.json` (written by the headless run) if
+present, otherwise evolves one first. `--evolve` forces a fresh run. `ESC` or close
+to quit.
+
+## Export the M6 deliverables (headless)
+```
+python demos/creature_headless.py --seed 0
+```
+Evolves creatures with no window (a GA co-evolving body plan + muscle controller)
+and writes:
+- `media/creature_seed<seed>.gif` — the champion creature locomoting.
+- `media/creature_gallery_seed<seed>.png` — several distinct evolved body plans,
+  settled on the ground (their real functional form).
+- `media/creature_fitness_seed<seed>.png` — best + mean distance over generations.
+- `media/creature_champion.json` — the champion genome (the demo replays it).
+- `runs/<timestamp>/` — resolved config + per-generation best / mean distance.
+
+The order parameter is distance locomoted. The physics is hand-rolled mass-spring
+(no engine): muscles drive spring rest-lengths with a sine wave, and ground
+friction is what turns that oscillation into forward motion.
+
 ## Test
 ```
 pytest -q
@@ -204,7 +234,10 @@ bounds, runs are deterministic per seed, and stigmergy out-forages a random-sear
 control), and M5 quality-diversity (behaviour descriptors stay bounded and
 deterministic, the archive keeps the best genome per cell, and MAP-Elites
 illuminates far more of the behaviour space than objective-only search on the same
-budget).
+budget), and M6 morphology (random bodies are connected and actuated, mutation
+preserves those invariants, the physics stays finite and above ground, evolution
+improves distance and is deterministic per seed, and with friction switched off
+locomotion is provably impossible).
 
 ## Layout
 ```
@@ -214,6 +247,7 @@ src/ca/          Lenia continuous cellular automaton (M2)
 src/evo/         hand-rolled NEAT — genome, network, speciation, fitness (M3);
                  MAP-Elites quality-diversity (M5, evo/qd.py)
 src/swarm/       stigmergic ant swarm — pheromone field + vectorized ants (M4)
+src/creatures/   evolved morphology — mass-spring physics, body-plan genome, GA (M6)
 src/render/      pygame views + offscreen renderers (kept separate from the sim)
 src/metrics/     order parameters (flock alignment, field mass)
 src/agents/      subsumption vehicle (M1), forage task for evolved controllers (M3)
@@ -359,7 +393,32 @@ yet it throws away everything it passed through; MAP-Elites pays a negligible
 fitness tax for a whole atlas of solutions. "The objective is the enemy of the
 objective" is easy to say and startling to watch on the coverage plot.
 
-## What's next (stretches, then M6)
+## Learning log — M6
+
+*What emerged.* Locomotion with no hand-coded gait, and no fixed body. A GA
+co-evolving a creature's *skeleton* (nodes and springs) with its *muscles*
+(per-spring oscillators) found creatures that crawl: best distance climbs from
+≈ 140 to ≈ 900 over 40 generations, and the same open-loop sine wave becomes a
+different gait on a different body — the body is doing part of the control
+("morphological computation").
+
+*Which parameter mattered most.* Friction, and not by a little — by everything.
+A creature's muscles are *internal* forces, and internal forces can't move a
+body's centre of mass; only an external horizontal force can, and the only one in
+this world is ground friction. Set it to zero and the centre of mass provably
+cannot advance — distance drops to exactly zero for every creature, however
+frantically it flails. The whole milestone rests on the one contact term that
+lets a gait *bite*.
+
+*One surprise.* The simplest bodies won. Pure-distance selection favoured a
+spindly four-node lever-arm crawler — a raised oscillating limb that swings and
+drags a small ground cluster forward — over the more elaborate six- and eight-node
+bodies in the same population. Complexity was never rewarded, so it never took
+hold; to get Karl-Sims-style many-limbed creatures you have to select for
+something beyond raw distance (or charge a cost for simplicity). Morphological
+computation cuts both ways: if the body can do the work, a very simple body will.
+
+## What's next (stretches, then M7)
 - Wire `core.spatial_grid.SpatialGrid` into `BoidsSimulation.step` to scale past
   ~1000 agents (all-pairs is O(N^2)).
 - M1 stretch: a "return home when energy low" layer → a tiny metabolism.
@@ -375,5 +434,9 @@ objective" is easy to say and startling to watch on the coverage plot.
 - M5 stretches: pure novelty search (select on behavioural distance alone, no
   fitness) alongside MAP-Elites; a richer behaviour descriptor; CVT-MAP-Elites for
   higher-dimensional descriptors.
-- Then M6 (extended roadmap): evolved morphology — co-evolve the agent's body
-  (sensor/actuator layout) with its brain, not just the controller.
+- M6 stretches: reward something beyond raw distance (efficiency, or a cost on
+  nodes) to pressure richer body plans; give muscles a closed-loop controller
+  (sense ground contact / body angle) instead of open-loop oscillators; run
+  MAP-Elites over morphology (illuminate body-shape space).
+- Then M7 (extended roadmap): interactive / shareable web export — the best demos
+  as mp4/gif galleries or an in-browser build (pygbag) with live sliders.

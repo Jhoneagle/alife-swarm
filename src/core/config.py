@@ -156,6 +156,59 @@ class LeniaConfig:
 
 
 @dataclass
+class CreatureConfig:
+    """M6 evolved morphology: co-evolve a 2D creature's *body* and its *brain*.
+
+    A creature is point masses linked by springs; some springs are muscles whose
+    rest length oscillates. A GA mutates the body plan (nodes, springs, which are
+    muscles) AND the controller (per-muscle amplitude/phase, global gait frequency)
+    together, selecting for distance locomoted. The body does part of the control
+    ('morphological computation') — the same oscillator produces a different gait
+    on a different skeleton. Hand-rolled mass-spring physics, no physics engine.
+    """
+    seed: int = 0
+    # physics (semi-implicit Euler; params chosen for stability at this dt)
+    dt: float = 0.05
+    gravity: float = 6.0
+    stiffness: float = 60.0
+    spring_damping: float = 3.0        # damps oscillation along each spring (stops blow-up)
+    air_damping: float = 0.008         # global velocity bleed
+    friction: float = 0.35             # horizontal velocity lost per step on ground contact
+    mass: float = 1.0
+    start_height: float = 8.0          # drop height above the ground
+    # muscles
+    amp_max: float = 0.35              # max fractional rest-length oscillation
+    freq_min: float = 0.03
+    freq_max: float = 0.18
+    # body initialisation
+    init_nodes_min: int = 4
+    init_nodes_max: int = 7
+    node_spread: float = 14.0          # half-width of the initial node cloud
+    extra_spring_frac: float = 0.4     # springs beyond the spanning tree
+    muscle_prob: float = 0.5
+    # episode
+    settle_steps: int = 40             # drop + settle before distance is measured
+    episode_steps: int = 600
+    # GA
+    pop_size: int = 64
+    generations: int = 40
+    elitism: int = 2
+    survival_frac: float = 0.4
+    # mutation rates
+    node_jitter_prob: float = 0.6
+    node_jitter_scale: float = 2.5
+    add_node_prob: float = 0.12
+    remove_node_prob: float = 0.10
+    add_spring_prob: float = 0.15
+    remove_spring_prob: float = 0.12
+    toggle_muscle_prob: float = 0.20
+    muscle_perturb_prob: float = 0.7
+    muscle_perturb_scale: float = 0.15
+    freq_perturb_prob: float = 0.30
+    freq_perturb_scale: float = 0.03
+
+
+@dataclass
 class QdConfig:
     """M5 quality-diversity (MAP-Elites): illuminate the *behaviour space* of
     foraging controllers instead of chasing a single champion. Reuses the M3 NEAT
