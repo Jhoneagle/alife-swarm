@@ -8,6 +8,7 @@ from core.config import (
     ForageConfig,
     LeniaConfig,
     NeatConfig,
+    QdConfig,
     SwarmConfig,
     VehicleConfig,
 )
@@ -113,6 +114,36 @@ def neat_config_from_args(args):
         generations=args.generations,
         eval_seeds=args.eval_seeds,
         compat_threshold=args.compat_threshold,
+    )
+
+
+def add_qd_args(parser):
+    """M5: MAP-Elites over the M3 forage task. One --seed drives the layouts and
+    the QD RNG. Reuses the forage horizon and NEAT eval-seed count."""
+    qd = QdConfig()
+    parser.add_argument("--seed", type=int, default=qd.seed)
+    parser.add_argument("--episode-steps", type=int, default=400)
+    parser.add_argument("--eval-seeds", type=int, default=2)   # 2 is plenty for illumination
+    parser.add_argument("--resolution", type=int, default=qd.resolution)
+    parser.add_argument("--n-init", type=int, default=qd.n_init)
+    parser.add_argument("--iterations", type=int, default=qd.iterations)
+    return parser
+
+
+def qd_forage_config_from_args(args):
+    return ForageConfig(seed=args.seed, episode_steps=args.episode_steps)
+
+
+def qd_neat_config_from_args(args):
+    return NeatConfig(seed=args.seed, eval_seeds=args.eval_seeds)
+
+
+def qd_config_from_args(args):
+    return QdConfig(
+        seed=args.seed,
+        resolution=args.resolution,
+        n_init=args.n_init,
+        iterations=args.iterations,
     )
 
 

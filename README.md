@@ -4,8 +4,8 @@ Bottom-up AI in simulation — intelligence and collective behavior that *emerge
 from local rules, built up over a series of milestones (M0 Boids → M1
 subsumption → M2 Lenia → M3 neuroevolution → M4 swarm/stigmergy).
 
-**Status:** M0 Boids flocking + M1 subsumption vehicle + M2 Lenia CA + M3
-NEAT-evolved foraging + M4 stigmergic swarm (all runnable).
+**Status:** M0 Boids → M1 subsumption → M2 Lenia → M3 NEAT foraging → M4
+stigmergic swarm → M5 MAP-Elites quality-diversity — all runnable.
 
 ## Setup
 ```
@@ -155,6 +155,35 @@ The order parameter is cumulative food delivered: it stays flat while ants searc
 blind, then its slope jumps the moment the trail connects nest to food — emergence
 you can point to on the curve.
 
+## Run the M5 demo (interactive)
+```
+python demos/qd_demo.py
+```
+Replays a handful of behaviourally distinct **elites** from a MAP-Elites archive,
+one after another, so you can *see* what quality-diversity buys: the same forage
+task solved in visibly different styles (fittest / fast & straight / wiggly /
+slow). It loads `media/qd_showcase.json` (written by the headless run) if present,
+otherwise it illuminates a quick archive first. `--evolve` forces a fresh run.
+`ESC` or close the window to quit.
+
+## Export the M5 deliverables (headless)
+```
+python demos/qd_headless.py --seed 0
+```
+Runs **MAP-Elites** (quality-diversity) and an **objective-only** baseline on the
+*same* M3 forage task and evaluation budget, then writes:
+- `media/qd_archive_seed<seed>.png` — the illuminated archive: the best forager in
+  each cell of a 2D behaviour space (x = mean speed, y = path wiggliness), coloured
+  by pellets eaten.
+- `media/qd_compare_seed<seed>.png` — behaviour coverage and best fitness vs
+  evaluations, MAP-Elites vs objective.
+- `media/qd_showcase.json` — a few distinct elites (the demo replays them).
+- `runs/<timestamp>/` — resolved config + per-checkpoint coverage / best / qd-score.
+
+Same peak fitness for the same budget, but MAP-Elites keeps the best solution of
+*every* behaviour while objective search collapses onto one — the coverage gap is
+the whole point.
+
 ## Test
 ```
 pytest -q
@@ -172,14 +201,18 @@ elitism keeps the best monotonic; the forage task stays in bounds and a
 gradient-following controller out-eats a null one), and M4 swarm (pheromone
 evaporates and diffuses to its neighbours, the field stays capped, ants stay in
 bounds, runs are deterministic per seed, and stigmergy out-forages a random-search
-control).
+control), and M5 quality-diversity (behaviour descriptors stay bounded and
+deterministic, the archive keeps the best genome per cell, and MAP-Elites
+illuminates far more of the behaviour space than objective-only search on the same
+budget).
 
 ## Layout
 ```
 src/core/        sim loop, config, vector + geometry helpers, spatial grid,
                  light field, run logging
 src/ca/          Lenia continuous cellular automaton (M2)
-src/evo/         hand-rolled NEAT — genome, network, speciation, fitness (M3)
+src/evo/         hand-rolled NEAT — genome, network, speciation, fitness (M3);
+                 MAP-Elites quality-diversity (M5, evo/qd.py)
 src/swarm/       stigmergic ant swarm — pheromone field + vectorized ants (M4)
 src/render/      pygame views + offscreen renderers (kept separate from the sim)
 src/metrics/     order parameters (flock alignment, field mass)
@@ -301,7 +334,32 @@ path-integrate a home vector rather than trust the trail to return, and adding
 that innate homeward pull is what turned a deadlocking swarm into a working
 colony. The pheromone *optimises* the route; it doesn't *find* it.
 
-## What's next (stretches, then M5)
+## Learning log — M5
+
+*What emerged.* An illuminated map of foraging behaviours. Reusing the exact M3
+genome, mutation and forage task, MAP-Elites keeps the best forager in each cell
+of a 2D behaviour space (mean speed × path wiggliness) and fills ≈ 72% of it,
+while an objective-only baseline on the *same* budget collapses to under 1%
+coverage — both reaching the *same* peak fitness (3.5 pellets). One run returns
+hundreds of distinct working controllers instead of one champion.
+
+*Which parameter mattered most.* The behaviour descriptor itself — the choice of
+what counts as "different". Fitness never enters selection in MAP-Elites; a genome
+is kept only for being the best *in its cell*, so the descriptor axes are what the
+search actually explores. Pick axes the task doesn't care about and you illuminate
+a pretty but useless map; pick speed and wiggliness and the archive lays bare that
+good foraging lives in one corner (fast and straight) while every other style is
+still catalogued. The descriptor is the experiment.
+
+*One surprise.* Diversity was nearly free. The intuition is that spreading effort
+across the whole behaviour space must cost you peak fitness — but MAP-Elites
+matched the objective run's best forager while also keeping ~290 others. The
+objective run is even a hair *faster* to the peak early on (pure exploitation),
+yet it throws away everything it passed through; MAP-Elites pays a negligible
+fitness tax for a whole atlas of solutions. "The objective is the enemy of the
+objective" is easy to say and startling to watch on the coverage plot.
+
+## What's next (stretches, then M6)
 - Wire `core.spatial_grid.SpatialGrid` into `BoidsSimulation.step` to scale past
   ~1000 agents (all-pairs is O(N^2)).
 - M1 stretch: a "return home when energy low" layer → a tiny metabolism.
@@ -314,5 +372,8 @@ colony. The pheromone *optimises* the route; it doesn't *find* it.
 - M4 stretches: several food sources (watch division of labour and trail
   competition emerge); measure collective efficiency vs ant count — does it scale
   super-linearly? — and evolve the ant's pheromone rates instead of tuning them.
-- Then M5 (extended roadmap): open-ended / novelty-driven evolution — novelty
-  search and MAP-Elites, selecting for behavioural diversity instead of one score.
+- M5 stretches: pure novelty search (select on behavioural distance alone, no
+  fitness) alongside MAP-Elites; a richer behaviour descriptor; CVT-MAP-Elites for
+  higher-dimensional descriptors.
+- Then M6 (extended roadmap): evolved morphology — co-evolve the agent's body
+  (sensor/actuator layout) with its brain, not just the controller.

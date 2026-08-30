@@ -156,6 +156,27 @@ class LeniaConfig:
 
 
 @dataclass
+class QdConfig:
+    """M5 quality-diversity (MAP-Elites): illuminate the *behaviour space* of
+    foraging controllers instead of chasing a single champion. Reuses the M3 NEAT
+    genome and the forage task unchanged — only the *selection* differs: keep the
+    best genome in each behaviour cell, not the best genome overall.
+
+    Behaviour descriptor (the 2D grid axes), both in [0, 1] per episode:
+      bd1 — mean throttle: how fast the agent tends to move (slow ↔ flat-out).
+      bd2 — mean turn magnitude: how straight vs wiggly its path is.
+    Fitness (what colours a filled cell) stays pellets eaten. Mutation rates,
+    eval-seed count and the forage task come from NeatConfig / ForageConfig.
+    """
+    resolution: int = 20        # archive is resolution x resolution behaviour cells
+    n_init: int = 200           # random genomes seeded before illumination begins
+    iterations: int = 1600      # variation steps (each one evaluation) after init
+    objective_pop: int = 40     # population size of the objective-search baseline
+    checkpoint_every: int = 100  # how often to record a coverage/best-fitness point
+    seed: int = 0
+
+
+@dataclass
 class SwarmConfig:
     """M4 stigmergic swarm: ants foraging between a nest and food via pheromone.
 
