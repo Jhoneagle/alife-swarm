@@ -4,7 +4,8 @@ Bottom-up AI in simulation — intelligence and collective behavior that *emerge
 from local rules, built up over a series of milestones (M0 Boids → M1
 subsumption → M2 Lenia → M3 neuroevolution → M4 swarm/stigmergy).
 
-**Status:** M0 Boids flocking + M1 subsumption vehicle + M2 Lenia CA (all runnable).
+**Status:** M0 Boids flocking + M1 subsumption vehicle + M2 Lenia CA + M3
+NEAT-evolved foraging (all runnable).
 
 ## Setup
 ```
@@ -93,6 +94,37 @@ Writes `media/lenia_seed<seed>.gif`, a mass-over-time plot
 (`media/lenia_mass_seed<seed>.png`, mass = Σ cells is the order parameter), and
 a `runs/<timestamp>/` snapshot.
 
+## Run the M3 demo (interactive)
+```
+python demos/forage_demo.py
+```
+A neural controller forages live — the triangle eats the glowing pellets with
+**no hand-coded behavior**. Its weights *and its wiring* were discovered by a
+hand-rolled NEAT (NeuroEvolution of Augmenting Topologies): genomes start as a
+bare sensor→motor layer and *complexify*, mutation adding connections and
+splitting them into hidden nodes, while speciation protects a new structure long
+enough to be optimised. The demo loads the champion in
+`media/forage_champion.json` (written by the headless run) if present, otherwise
+it evolves one first (progress prints to the console). Force a fresh run with
+`--evolve`, or shorten it with `--generations 15`. `ESC` or close to quit.
+
+## Export the M3 deliverables (headless)
+```
+python demos/forage_headless.py --seed 0
+```
+Evolves a foraging controller with no window and writes:
+- `media/forage_seed<seed>.gif` — the evolved champion foraging on an unseen map.
+- `media/forage_fitness_seed<seed>.png` — best + population-mean fitness per generation.
+- `media/forage_network_seed<seed>.png` — the champion's evolved network topology.
+- `media/forage_champion.json` — the champion genome (the demo replays it).
+- `runs/<timestamp>/` — resolved config + per-generation best / mean / species count.
+
+Fitness is pellets eaten (the *outcome*), never a "move toward food" shaping term
+— so navigation is discovered, not handed over. Each genome is scored on several
+seeded layouts and averaged, so it can't win by overfitting one lucky map. The
+champion is rendered on the base `--seed` layout, which is *not* one of the
+evaluation seeds — an honestly unseen map.
+
 ## Test
 ```
 pytest -q
@@ -102,16 +134,22 @@ invariants (speed capped, agents stay in bounds, same seed → identical run),
 M0 emergence sanity (zero weights freeze the order parameter; strong alignment
 raises it), M1 behavior (seek makes progress toward the light; the avoid layer
 reduces collisions), and M2 Lenia (kernel normalized, state stays clipped,
-alive params stay bounded and non-zero, narrow growth dies).
+alive params stay bounded and non-zero, narrow growth dies), and M3 NEAT
+(minimal genome fully connected; network forward pass matches a hand computation;
+add-node splits a connection; crossover yields a runnable child; compatibility
+distance grows with weight divergence; evolution is deterministic per seed and
+elitism keeps the best monotonic; the forage task stays in bounds and a
+gradient-following controller out-eats a null one).
 
 ## Layout
 ```
 src/core/        sim loop, config, vector + geometry helpers, spatial grid,
                  light field, run logging
 src/ca/          Lenia continuous cellular automaton (M2)
+src/evo/         hand-rolled NEAT — genome, network, speciation, fitness (M3)
 src/render/      pygame views + offscreen renderers (kept separate from the sim)
 src/metrics/     order parameters (flock alignment, field mass)
-src/agents/      subsumption vehicle (M1), evolved controllers (M3+)
+src/agents/      subsumption vehicle (M1), forage task for evolved controllers (M3)
 demos/           one runnable script per milestone (+ headless exporters)
 tests/           invariant + helper tests
 media/           exported gifs / plots
@@ -179,12 +217,38 @@ dozen steps. Life needed the *initial density* dropped to ~0.5 so the soup's
 local averages land inside the narrow growth window. The lesson is pure Lenia:
 the rule and the initial condition have to be tuned together, not separately.
 
-## What's next (stretches, then M3)
+## Learning log — M3
+
+*What emerged.* Goal-directed foraging with nothing hand-coded: a controller
+whose weights *and* wiring were both evolved, selected only on pellets eaten.
+Over 40 generations the best genome climbs from ≈ 1.75 to 4.0 pellets while the
+population self-organises into ≈ 11 species — no rule in the agent says "go to
+food", yet the behaviour appears.
+
+*Which parameter mattered most.* `compat_threshold` — the speciation knob. Set
+too high, the whole population collapses into a single species, everything
+competes directly, and the mean fitness stagnates around 0.7. Drop it so ten-odd
+species coexist and fitness sharing shields each new structure, and the
+population mean nearly doubles: the gain came from *protecting diversity*, not
+from any weight- or crossover-rate tuning. Speciation is the load-bearing idea in
+NEAT, and you can watch it do the work by turning it off.
+
+*One surprise.* The champion barely uses its brain. It evolved a single hidden
+node and left two of its three distance rays disconnected entirely — the simplest
+wiring that climbs the food gradient was enough to win, and NEAT's structural
+complexity mostly accumulated in the *population*, not the winner. A reminder that
+selection optimises the outcome, not elegance: if a near-linear reflex forages
+well, that is what survives.
+
+## What's next (stretches, then M4)
 - Wire `core.spatial_grid.SpatialGrid` into `BoidsSimulation.step` to scale past
   ~1000 agents (all-pairs is O(N^2)).
-- M1 stretch: a "return home when energy low" layer → a tiny metabolism (the
-  fitness substrate for M3).
+- M1 stretch: a "return home when energy low" layer → a tiny metabolism.
 - M2 stretch: a hand-designed orbium seed (a *moving* glider), and an
   auto-explorer that mutates parameters and keeps runs whose mass stays bounded
   and non-constant — a literal search for life.
-- Then M3: neuroevolution (NEAT) — evolved controllers.
+- M3 stretches: a survival task with the M1 metabolism (a depleting energy
+  budget) so fitness rewards staying alive; co-evolved predators and prey; and
+  parallelising genome evaluation (episodes are embarrassingly parallel).
+- Then M4: emergent swarm + stigmergy — many local controllers, pheromone
+  trails, collective behaviour no single agent could produce.

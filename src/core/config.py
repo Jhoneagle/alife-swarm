@@ -70,6 +70,72 @@ class VehicleConfig:
 
 
 @dataclass
+class ForageConfig:
+    """M3 foraging task: the headless episode a NEAT-evolved controller is scored on.
+
+    One agent, sensors in / motors out, eats food pellets it touches. Fitness is
+    the *outcome* (pellets eaten in a fixed horizon), never the method — so the
+    controller has to discover navigation, not be handed it. Pellets respawn at
+    random free spots when eaten, so a good genome must keep travelling rather
+    than camp one cluster (the classic reward-hack this task guards against).
+    """
+    # world
+    width: float = 720.0
+    height: float = 540.0
+    seed: int = 0
+    n_obstacles: int = 4
+    obstacle_min_radius: float = 30.0
+    obstacle_max_radius: float = 55.0
+    # food
+    n_food: int = 8                     # pellets present at once
+    food_radius: float = 10.0           # eaten within agent_radius + this
+    food_scale: float = 140.0           # falloff of the food-intensity the nose senses
+    # agent body / motion
+    agent_radius: float = 9.0
+    max_speed: float = 4.0
+    min_speed: float = 0.4              # a throttle floor so a dead net still drifts (and gets scored)
+    max_turn: float = 0.30             # rad per step, hard cap
+    # sensors
+    nose_angle: float = 0.5            # half-separation of the two food-sense points
+    nose_offset: float = 14.0          # how far ahead of the body they sit
+    ray_spread: float = 0.6            # angle of the two side clearance rays off heading
+    ray_max_dist: float = 160.0
+    # episode
+    episode_steps: int = 450
+
+
+@dataclass
+class NeatConfig:
+    """M3 hand-rolled NEAT: the evolutionary knobs, kept separate from the task.
+
+    Minimal NeuroEvolution of Augmenting Topologies — genomes start as a direct
+    sensor->motor layer and *complexify*: mutations add connections and split
+    them into hidden nodes, so the wiring itself evolves, not just the weights.
+    Speciation (compatibility distance + fitness sharing) protects a new
+    structural innovation long enough to be optimised before it must compete.
+    """
+    pop_size: int = 100
+    generations: int = 40
+    seed: int = 0
+    eval_seeds: int = 4                 # episodes per genome, averaged — don't overfit one layout
+    # mutation rates
+    weight_mutate_prob: float = 0.8     # chance to perturb the weights of a genome
+    weight_perturb_prob: float = 0.9    # per-connection: nudge (else fully reassign)
+    weight_perturb_scale: float = 0.4
+    add_conn_prob: float = 0.06
+    add_node_prob: float = 0.05
+    # compatibility distance
+    c_excess: float = 1.0
+    c_disjoint: float = 1.0
+    c_weight: float = 0.5
+    compat_threshold: float = 1.0       # weight-dominated for these small nets; ~1.0 gives a handful of species
+    # reproduction
+    survival_frac: float = 0.4          # top fraction of a species that may breed
+    elitism: int = 1                    # champions carried to the next gen unchanged
+    crossover_prob: float = 0.75        # else offspring is a mutated clone of one parent
+
+
+@dataclass
 class LeniaConfig:
     """M2 continuous cellular automaton (Lenia).
 

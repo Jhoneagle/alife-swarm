@@ -3,7 +3,7 @@
 Emergence is sensitive to the weights and radii, so make every tunable a flag
 rather than a magic number the user has to edit in source.
 """
-from core.config import BoidsConfig, LeniaConfig, VehicleConfig
+from core.config import BoidsConfig, ForageConfig, LeniaConfig, NeatConfig, VehicleConfig
 
 
 def add_boids_args(parser):
@@ -67,6 +67,45 @@ def vehicle_config_from_args(args):
         enable_avoid=args.enable_avoid,
         enable_seek=args.enable_seek,
         enable_wander=args.enable_wander,
+    )
+
+
+def add_forage_args(parser):
+    """M3: the foraging task + the NEAT knobs. One --seed drives both the world
+    layouts and the evolutionary RNG so a whole run reproduces from it."""
+    fd = ForageConfig()
+    nd = NeatConfig()
+    parser.add_argument("--seed", type=int, default=fd.seed)
+    parser.add_argument("--width", type=float, default=fd.width)
+    parser.add_argument("--height", type=float, default=fd.height)
+    parser.add_argument("--n-obstacles", type=int, default=fd.n_obstacles)
+    parser.add_argument("--n-food", type=int, default=fd.n_food)
+    parser.add_argument("--episode-steps", type=int, default=fd.episode_steps)
+    parser.add_argument("--pop-size", type=int, default=nd.pop_size)
+    parser.add_argument("--generations", type=int, default=nd.generations)
+    parser.add_argument("--eval-seeds", type=int, default=nd.eval_seeds)
+    parser.add_argument("--compat-threshold", type=float, default=nd.compat_threshold)
+    return parser
+
+
+def forage_config_from_args(args):
+    return ForageConfig(
+        seed=args.seed,
+        width=args.width,
+        height=args.height,
+        n_obstacles=args.n_obstacles,
+        n_food=args.n_food,
+        episode_steps=args.episode_steps,
+    )
+
+
+def neat_config_from_args(args):
+    return NeatConfig(
+        seed=args.seed,
+        pop_size=args.pop_size,
+        generations=args.generations,
+        eval_seeds=args.eval_seeds,
+        compat_threshold=args.compat_threshold,
     )
 
 
