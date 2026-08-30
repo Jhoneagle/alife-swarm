@@ -153,3 +153,49 @@ class LeniaConfig:
     init: str = "random"        # "random" soup | "gaussian" single bump
     init_patch: float = 0.30    # random soup fills this fraction of the grid
     init_density: float = 0.5   # scale on the random cell values
+
+
+@dataclass
+class SwarmConfig:
+    """M4 stigmergic swarm: ants foraging between a nest and food via pheromone.
+
+    No agent knows the route. Each ant follows two local rules — deposit a
+    pheromone, and steer up the *other* pheromone's gradient — and a shortest-path
+    trail self-organises in the shared field between nest and food. Coordination
+    lives in the environment (stigmergy), not in any ant. The pheromone rates
+    (deposit / evaporation / diffusion) dominate the behaviour, so they're exposed:
+    without evaporation a trail can never forget a stale path.
+    """
+    # world
+    width: float = 720.0
+    height: float = 500.0
+    seed: int = 0
+    n_ants: int = 140
+    nest_x: float = 110.0
+    nest_y: float = 250.0
+    nest_radius: float = 28.0
+    food_x: float = 610.0
+    food_y: float = 250.0
+    food_radius: float = 34.0
+    # ant motion
+    speed: float = 2.2
+    max_turn: float = 0.38              # rad per step toward the sensed gradient
+    homing_gain: float = 0.18          # carriers path-integrate home (an innate home vector);
+                                       # the pheromone only sharpens the route, doesn't find it
+    wander: float = 0.14               # random heading jitter each step
+    sensor_dist: float = 13.0          # how far ahead the three pheromone sensors sample
+    sensor_angle: float = 0.55         # half-separation of the side sensors
+    # pheromone field
+    cell: float = 5.0                  # world px per grid cell
+    deposit: float = 6.0               # pheromone laid per ant per step (at full strength)
+    deposit_decay: float = 0.985       # deposit strength fades since leaving the source, so
+                                       # 'home' peaks at the nest and 'food' at the food — the
+                                       # mechanism that orients the two gradients correctly
+    evaporation: float = 0.015         # fraction the field loses each step (forgetting)
+    diffusion: float = 0.12            # fraction blended with 4-neighbours each step (spreading)
+    field_max: float = 90.0            # cap so trails stay bounded and render cleanly
+    # ablation toggles — turn stigmergy off to prove the trails are what forage
+    enable_pheromone: bool = True      # False: ants ignore the field (pure random search)
+    enable_deposit: bool = True
+    # episode
+    episode_steps: int = 1500

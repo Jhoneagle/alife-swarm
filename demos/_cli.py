@@ -3,7 +3,14 @@
 Emergence is sensitive to the weights and radii, so make every tunable a flag
 rather than a magic number the user has to edit in source.
 """
-from core.config import BoidsConfig, ForageConfig, LeniaConfig, NeatConfig, VehicleConfig
+from core.config import (
+    BoidsConfig,
+    ForageConfig,
+    LeniaConfig,
+    NeatConfig,
+    SwarmConfig,
+    VehicleConfig,
+)
 
 
 def add_boids_args(parser):
@@ -106,6 +113,39 @@ def neat_config_from_args(args):
         generations=args.generations,
         eval_seeds=args.eval_seeds,
         compat_threshold=args.compat_threshold,
+    )
+
+
+def add_swarm_args(parser):
+    """M4: the ant swarm + pheromone knobs. The deposit/evaporation/diffusion
+    rates dominate the behaviour, so make them flags — turn `--no-pheromone` on to
+    watch the trail vanish and foraging collapse to random search."""
+    d = SwarmConfig()
+    parser.add_argument("--seed", type=int, default=d.seed)
+    parser.add_argument("--n-ants", type=int, default=d.n_ants)
+    parser.add_argument("--width", type=float, default=d.width)
+    parser.add_argument("--height", type=float, default=d.height)
+    parser.add_argument("--deposit", type=float, default=d.deposit)
+    parser.add_argument("--evaporation", type=float, default=d.evaporation)
+    parser.add_argument("--diffusion", type=float, default=d.diffusion)
+    parser.add_argument("--episode-steps", type=int, default=d.episode_steps)
+    parser.add_argument("--no-pheromone", dest="enable_pheromone", action="store_false",
+                        help="ants ignore the field — pure random search (the ablation)")
+    parser.set_defaults(enable_pheromone=True)
+    return parser
+
+
+def swarm_config_from_args(args):
+    return SwarmConfig(
+        seed=args.seed,
+        n_ants=args.n_ants,
+        width=args.width,
+        height=args.height,
+        deposit=args.deposit,
+        evaporation=args.evaporation,
+        diffusion=args.diffusion,
+        episode_steps=args.episode_steps,
+        enable_pheromone=args.enable_pheromone,
     )
 
 

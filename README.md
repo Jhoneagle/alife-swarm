@@ -5,7 +5,7 @@ from local rules, built up over a series of milestones (M0 Boids → M1
 subsumption → M2 Lenia → M3 neuroevolution → M4 swarm/stigmergy).
 
 **Status:** M0 Boids flocking + M1 subsumption vehicle + M2 Lenia CA + M3
-NEAT-evolved foraging (all runnable).
+NEAT-evolved foraging + M4 stigmergic swarm (all runnable).
 
 ## Setup
 ```
@@ -125,6 +125,36 @@ seeded layouts and averaged, so it can't win by overfitting one lucky map. The
 champion is rendered on the base `--seed` layout, which is *not* one of the
 evaluation seeds — an honestly unseen map.
 
+## Run the M4 demo (interactive)
+```
+python demos/swarm_demo.py
+```
+An ant swarm forages between the blue **nest** and the green **food**, live —
+**no ant knows the route**. Each ant follows two local rules: lay a pheromone,
+and steer up the *other* pheromone's gradient. A reinforcing trail self-organises
+in the shared field (warm wash = home trail, green = food trail; ants turn yellow
+while carrying), and the colony's delivered count climbs. Coordination lives in
+the environment (stigmergy), not in any ant. Kill it to see it was the trail all
+along:
+```
+python demos/swarm_demo.py --no-pheromone    # ants ignore the field -> random search
+```
+`ESC` or close the window to quit.
+
+## Export the M4 deliverables (headless)
+```
+python demos/swarm_headless.py --seed 1
+```
+Runs the swarm with no window and writes:
+- `media/swarm_seed<seed>.gif` — the pheromone trail self-organising between nest and food.
+- `media/swarm_delivered_seed<seed>.png` — food delivered over time, stigmergy vs a
+  random-search control on the *same* layout (the collective gain is the gap).
+- `runs/<timestamp>/` — resolved config + per-step delivered / carrying / trail strength.
+
+The order parameter is cumulative food delivered: it stays flat while ants search
+blind, then its slope jumps the moment the trail connects nest to food — emergence
+you can point to on the curve.
+
 ## Test
 ```
 pytest -q
@@ -139,7 +169,10 @@ alive params stay bounded and non-zero, narrow growth dies), and M3 NEAT
 add-node splits a connection; crossover yields a runnable child; compatibility
 distance grows with weight divergence; evolution is deterministic per seed and
 elitism keeps the best monotonic; the forage task stays in bounds and a
-gradient-following controller out-eats a null one).
+gradient-following controller out-eats a null one), and M4 swarm (pheromone
+evaporates and diffuses to its neighbours, the field stays capped, ants stay in
+bounds, runs are deterministic per seed, and stigmergy out-forages a random-search
+control).
 
 ## Layout
 ```
@@ -147,6 +180,7 @@ src/core/        sim loop, config, vector + geometry helpers, spatial grid,
                  light field, run logging
 src/ca/          Lenia continuous cellular automaton (M2)
 src/evo/         hand-rolled NEAT — genome, network, speciation, fitness (M3)
+src/swarm/       stigmergic ant swarm — pheromone field + vectorized ants (M4)
 src/render/      pygame views + offscreen renderers (kept separate from the sim)
 src/metrics/     order parameters (flock alignment, field mass)
 src/agents/      subsumption vehicle (M1), forage task for evolved controllers (M3)
@@ -240,7 +274,34 @@ complexity mostly accumulated in the *population*, not the winner. A reminder th
 selection optimises the outcome, not elegance: if a near-linear reflex forages
 well, that is what survives.
 
-## What's next (stretches, then M4)
+## Learning log — M4
+
+*What emerged.* A foraging trail no ant represents. Delivery stays near zero
+while the swarm searches blind, then the moment a returning ant lays a food trail
+that reaches the nest, searchers lock onto it and the colony's delivery rate
+jumps — ≈ 3× a random-search control (192 vs 64 pellets over 1500 steps on the
+same layout). The route lives in the shared pheromone field, not in any ant's
+head.
+
+*Which parameter mattered most.* The pheromone rates — above all the deposit
+*decay*. A constant deposit quietly breaks everything: searching ants mark "home"
+across the whole arena, so the home field peaks wherever ants crowd (near the
+food), and carriers climbing it get dragged the wrong way — the swarm found food
+but never returned (0 delivered). Fading each ant's deposit since it last touched
+its source concentrates "home" at the nest and "food" at the food, so the two
+gradients finally point where they should. Evaporation is the other half: without
+it a stale trail never fades and the colony can't re-route.
+
+*One surprise.* The trail *hurts before it helps* — for a few hundred steps the
+pheromone swarm delivers *less* than random search, because a half-formed trail
+lures searchers off open exploration onto a path that doesn't yet reach food; the
+payoff only lands once the trail connects end to end (that's the elbow in the
+plot). And pure stigmergy couldn't reliably bring ants home at all: real ants
+path-integrate a home vector rather than trust the trail to return, and adding
+that innate homeward pull is what turned a deadlocking swarm into a working
+colony. The pheromone *optimises* the route; it doesn't *find* it.
+
+## What's next (stretches, then M5)
 - Wire `core.spatial_grid.SpatialGrid` into `BoidsSimulation.step` to scale past
   ~1000 agents (all-pairs is O(N^2)).
 - M1 stretch: a "return home when energy low" layer → a tiny metabolism.
@@ -250,5 +311,8 @@ well, that is what survives.
 - M3 stretches: a survival task with the M1 metabolism (a depleting energy
   budget) so fitness rewards staying alive; co-evolved predators and prey; and
   parallelising genome evaluation (episodes are embarrassingly parallel).
-- Then M4: emergent swarm + stigmergy — many local controllers, pheromone
-  trails, collective behaviour no single agent could produce.
+- M4 stretches: several food sources (watch division of labour and trail
+  competition emerge); measure collective efficiency vs ant count — does it scale
+  super-linearly? — and evolve the ant's pheromone rates instead of tuning them.
+- Then M5 (extended roadmap): open-ended / novelty-driven evolution — novelty
+  search and MAP-Elites, selecting for behavioural diversity instead of one score.
